@@ -2,6 +2,8 @@ package learn;
 
 import dev.langchain4j.agent.tool.ToolExecutionRequest;
 import dev.langchain4j.data.message.AiMessage;
+import dev.langchain4j.data.message.UserMessage;
+import dev.langchain4j.data.segment.TextSegment;
 import dev.langchain4j.guardrail.InputGuardrailException;
 import dev.langchain4j.model.chat.ChatModel;
 import dev.langchain4j.model.chat.request.ChatRequest;
@@ -12,7 +14,9 @@ import learn.Lesson06_Guardrails.GuardedAgent;
 import learn.shared.Bookstore;
 import learn.shared.BookstoreTools;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
+import java.nio.file.Path;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.List;
@@ -95,6 +99,38 @@ class OfflineConceptsTest {
         agent.chat("Refund B-2001 for $52");
 
         assertEquals("DELIVERED", store.order("B-2001").orElseThrow().status(), "tool must NOT have run");
+    }
+
+    @Test
+    void fileMemoryStore_survivesANewInstance_andRejectsUnsafeIds(@TempDir Path dir) {
+        new Lesson11_PersistentMemory.FileChatMemoryStore(dir)
+                .updateMessages("carol", List.of(UserMessage.from("hi")));
+
+        var reopened = new Lesson11_PersistentMemory.FileChatMemoryStore(dir);
+
+        assertEquals(List.of(UserMessage.from("hi")), reopened.getMessages("carol"));
+        assertThrows(IllegalArgumentException.class, () -> reopened.getMessages("../secret"));
+    }
+
+    @Test
+    void llmModeration_failsClosedOnAnUnexpectedReply() {
+        FakeChatModel model = new FakeChatModel()
+                .then(AiMessage.from("OK"))
+                .then(AiMessage.from("I am not sure"));
+        var moderation = new Lesson17_Moderation.LlmModerationModel(model);
+
+        assertFalse(moderation.moderate("hello").content().flagged());
+        assertTrue(moderation.moderate("something odd").content().flagged());
+    }
+
+    @Test
+    void llmScoringModel_scalesScoresToZeroToOne() {
+        FakeChatModel model = new FakeChatModel().then(AiMessage.from("7"));
+
+        var scores = new Lesson13_AdvancedRag.LlmScoringModel(model)
+                .scoreAll(List.of(TextSegment.from("passage")), "question").content();
+
+        assertEquals(List.of(0.7), scores);
     }
 
     @Test

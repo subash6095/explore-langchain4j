@@ -19,7 +19,7 @@ $env:OPENAI_BASE_URL = "http://localhost:11434/v1"
 $env:OPENAI_MODEL    = "llama3.1"
 ```
 
-Maven is not on the PATH here, so the commands call it by its full path. Replace `4` with the lesson number:
+Maven is not on the PATH here, so the commands call it by its full path. Replace `4` with the lesson number (1-17):
 
 ```powershell
 & "$HOME\.m2\apache-maven-3.9.9\bin\mvn.cmd" -q compile exec:java "-Dexec.args=4"
@@ -47,6 +47,33 @@ Optional: to type plain `mvn` in the current terminal session, run
 | 6 | `Lesson06_Guardrails` | input, output and tool guardrails | Prompts are requests and guardrails are enforcement. Output guardrails can `reprompt` or `retry`. |
 | 7 | `Lesson07_Orchestration` | router, supervisor (agents as tools), parallel fan-out | Several small specialists beat one huge agent. Choose between predictable Java control flow and a flexible LLM manager. |
 | 8 | `Lesson08_Evaluation` | trajectory checks, content checks, LLM-as-judge | Evaluate on a fixed dataset. Run cheap deterministic checks first, then an LLM grader. |
+| 9 | `Lesson09_Streaming` | `StreamingChatModel`, `TokenStream` | The call returns at once and text arrives in pieces, so wait for completion. |
+| 10 | `Lesson10_Mcp` | MCP client, `McpToolProvider` | Tools can live in another program. Only connect servers you trust. |
+| 11 | `Lesson11_PersistentMemory` | `ChatMemoryStore` | `ChatMemory` decides what to keep, the store decides where. |
+| 12 | `Lesson12_DocumentsAndVectorDb` | PDF parsing, pgvector | Swap the loader and the store, and the RAG code stays the same. |
+| 13 | `Lesson13_AdvancedRag` | query compression, routing, re-ranking | Improve what is retrieved before blaming the model. |
+| 14 | `Lesson14_AgenticModule` | sequence, loop, supervisor agents | L7's patterns as library building blocks. |
+| 15 | `Lesson15_ObservabilityAndErrors` | listeners, exceptions, tool errors | Measure every model call, and choose what the model hears when a tool fails. |
+| 16 | `Lesson16_Images` | `ImageContent` | A picture can become a Java object. |
+| 17 | `Lesson17_Moderation` | `ModerationModel`, `@Moderate` | Flag abusive messages. Fail closed. |
+| 18 | `spring-boot-app/` | Spring Boot starters, `@AiService` | Spring wires the model, tools and memory for you. |
+
+### Extra requirements
+
+| Lesson | Needs |
+|---|---|
+| 12 | Docker: `docker run -d --name pageturner-pgvector -p 5433:5432 -e POSTGRES_PASSWORD=learn pgvector/pgvector:pg16` |
+| 16 | A model that accepts images |
+| 18 | Port 8081 free |
+
+Run lesson 18 from its own folder (it reads `../.env`):
+
+```powershell
+cd spring-boot-app
+& "$HOME\.m2\apache-maven-3.9.9\bin\mvn.cmd" spring-boot:run
+# in another terminal:
+curl.exe "http://127.0.0.1:8081/chat?session=alice&message=Where+is+order+A-1001"
+```
 
 ### How the pieces fit
 
@@ -64,6 +91,7 @@ Optional: to type plain `mvn` in the current terminal session, run
 - `Models`: builds the `ChatModel` from env vars. It also registers a `ChatModelListener`, the observability hook.
 - `Bookstore`: the in-memory "database" of books and orders.
 - `BookstoreTools`: the `@Tool` methods (`searchBooks`, `getOrderStatus`, `issueRefund`).
+- `BookstoreMcpServer`: the small MCP server that Lesson 10 starts.
 - `Policies`: the text used for RAG.
 
 ## Things to try (this is where the learning happens)
@@ -77,16 +105,10 @@ Optional: to type plain `mvn` in the current terminal session, run
    can't do that, and the supervisor costs more tokens.
 6. **L8:** add 5 more cases, then change the system prompt in L4 and re-run. Did the pass rate go up or down?
 
-## To-do (planned lessons, after you have worked through 1-8)
+## What is not covered here
 
-- [ ] **Lesson 9: Streaming** (`StreamingChatModel`, `TokenStream`)
-- [ ] **Lesson 10: MCP** (`langchain4j-mcp`, external tool servers)
-
-## What is not covered here (other next steps)
-
-- **Streaming** (`StreamingChatModel`, `TokenStream`) for token-by-token UIs.
-- **MCP** (`langchain4j-mcp`): plug in external tool servers instead of hand-written `@Tool` methods.
-- **`langchain4j-agentic`**: ready-made sequential, parallel, loop and supervisor agents (the patterns of L7 as a library).
-- **Spring Boot starters** (`langchain4j-spring-boot-starter`): the same `AiServices` as beans.
-- **Persistent `ChatMemoryStore`** and a real vector DB (pgvector is already in your `~/.m2`).
-- **Multimodal input** (images), **moderation models**, **`ImageModel`**, and **observability** via OpenTelemetry.
+- Audio, video and image **generation** (`ImageModel`).
+- **OpenTelemetry** export; Lesson 15 stops at listeners.
+- **Quarkus** integration.
+- MCP over HTTP, with authentication.
+- Deployment and security for a public endpoint (the Lesson 18 app listens on localhost only).

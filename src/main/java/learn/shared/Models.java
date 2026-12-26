@@ -1,11 +1,13 @@
 package learn.shared;
 
 import dev.langchain4j.model.chat.ChatModel;
+import dev.langchain4j.model.chat.StreamingChatModel;
 import dev.langchain4j.model.chat.listener.ChatModelErrorContext;
 import dev.langchain4j.model.chat.listener.ChatModelListener;
 import dev.langchain4j.model.chat.listener.ChatModelRequestContext;
 import dev.langchain4j.model.chat.listener.ChatModelResponseContext;
 import dev.langchain4j.model.openai.OpenAiChatModel;
+import dev.langchain4j.model.openai.OpenAiStreamingChatModel;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;
@@ -55,22 +57,46 @@ public final class Models {
     };
 
     public static ChatModel chat() {
+        return chatBuilder().build();
+    }
+
+    /** The pre-configured builder, for lessons that need to change a setting (e.g. Lesson 15). */
+    public static OpenAiChatModel.OpenAiChatModelBuilder chatBuilder() {
+        return OpenAiChatModel.builder()
+                .apiKey(apiKey())
+                .baseUrl(baseUrl())
+                .modelName(modelName())
+                .temperature(0.0)               // deterministic-ish: easier to learn from & to evaluate
+                .timeout(Duration.ofSeconds(60))
+                .maxRetries(2)
+                .listeners(List.of(LOGGER));
+    }
+
+    /** Same configuration, but the reply arrives token by token (Lesson 9). */
+    public static StreamingChatModel streaming() {
+        return OpenAiStreamingChatModel.builder()
+                .apiKey(apiKey())
+                .baseUrl(baseUrl())
+                .modelName(modelName())
+                .temperature(0.0)
+                .timeout(Duration.ofSeconds(60))
+                .listeners(List.of(LOGGER))
+                .build();
+    }
+
+    private static String apiKey() {
         String key = env("OPENAI_API_KEY", "");
         if (key.isBlank()) {
             throw new IllegalStateException(
                     "Set OPENAI_API_KEY first, in .env or the environment (see README).For a free local model use Ollama and set "
                             + "OPENAI_BASE_URL=http://localhost:11434/v1, OPENAI_API_KEY=ollama, OPENAI_MODEL=llama3.1");
         }
-        return OpenAiChatModel.builder()
-                .apiKey(key)
-                .baseUrl(env("OPENAI_BASE_URL", "https://api.openai.com/v1"))
-                .modelName(env("OPENAI_MODEL", "gpt-4o-mini"))
-                .temperature(0.0)               // deterministic-ish: easier to learn from & to evaluate
-                .timeout(Duration.ofSeconds(60))
-                .maxRetries(2)
-                .listeners(List.of(LOGGER))
-                .build();
+        return key;
     }
+
+    private static String baseUrl() { return env("OPENAI_BASE_URL", "https://api.openai.com/v1"); }
+
+    private static String modelName() { return env("OPENAI_MODEL", "gpt-4o-mini"); }
 
     /** Environment variable first, then the .env file in the working directory, then the fallback. */
     private static String env(String name, String fallback) {
