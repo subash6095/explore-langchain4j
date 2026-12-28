@@ -56,7 +56,6 @@ Optional: to type plain `mvn` in the current terminal session, run
 | 15 | `Lesson15_ObservabilityAndErrors` | listeners, exceptions, tool errors | Measure every model call, and choose what the model hears when a tool fails. |
 | 16 | `Lesson16_Images` | `ImageContent` | A picture can become a Java object. |
 | 17 | `Lesson17_Moderation` | `ModerationModel`, `@Moderate` | Flag abusive messages. Fail closed. |
-| 18 | `spring-boot-app/` | Spring Boot starters, `@AiService` | Spring wires the model, tools and memory for you. |
 
 ### Extra requirements
 
@@ -64,16 +63,6 @@ Optional: to type plain `mvn` in the current terminal session, run
 |---|---|
 | 12 | Docker: `docker run -d --name pageturner-pgvector -p 5433:5432 -e POSTGRES_PASSWORD=learn pgvector/pgvector:pg16` |
 | 16 | A model that accepts images |
-| 18 | Port 8081 free |
-
-Run lesson 18 from its own folder (it reads `../.env`):
-
-```powershell
-cd spring-boot-app
-& "$HOME\.m2\apache-maven-3.9.9\bin\mvn.cmd" spring-boot:run
-# in another terminal:
-curl.exe "http://127.0.0.1:8081/chat?session=alice&message=Where+is+order+A-1001"
-```
 
 ### How the pieces fit
 
@@ -109,6 +98,6 @@ curl.exe "http://127.0.0.1:8081/chat?session=alice&message=Where+is+order+A-1001
 
 - Audio, video and image **generation** (`ImageModel`).
 - **OpenTelemetry** export; Lesson 15 stops at listeners.
-- **Quarkus** integration.
+- **Spring Boot** and **Quarkus** integration.
 - MCP over HTTP, with authentication.
-- Deployment and security for a public endpoint (the Lesson 18 app listens on localhost only).
+- Deployment and security for a public endpoint.

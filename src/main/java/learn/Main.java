@@ -33,7 +33,6 @@ public class Main {
                        7 Orchestration       16 Images
                        8 Evaluation          17 Moderation
                        9 Streaming
-                    Lesson 18 (Spring Boot) is a separate project: see spring-boot-app/.
                     Add -Dtrace=true to see every LLM request/response.""");
         }
     }

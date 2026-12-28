@@ -10,6 +10,7 @@ import learn.shared.Bookstore;
 import learn.shared.Models;
 
 import java.util.List;
+import java.util.stream.Collectors;
 
 /**
  * LESSON 8 — Evaluating agent output.
@@ -45,9 +46,9 @@ public class Lesson08_Evaluation {
 
     public static final List<EvalCase> DATASET = List.of(
             new EvalCase("Where is order A-1001?", "getOrderStatus", List.of("shipped"), List.of(),
-                    "Order A-1001 has status SHIPPED."),
+                    "Order A-1001 has status SHIPPED. Its total is $45.00."),
             new EvalCase("Is Clean Code in stock?", "searchBooks", List.of("out of stock"), List.of("in stock."),
-                    "Clean Code has 0 copies: it is out of stock."),
+                    "Clean Code has 0 copies: it is out of stock. Its price is $38.50."),
             new EvalCase("How much is Effective Java?", "searchBooks", List.of("45"), List.of(),
                     "Effective Java costs $45.00."),
             new EvalCase("Tell me a joke about cats.", null, List.of(), List.of("searchBooks"),
@@ -74,6 +75,7 @@ public class Lesson08_Evaluation {
         Judge judge = AiServices.create(Judge.class, model);
 
         int passed = 0;
+        var summary = new StringBuilder();
         for (EvalCase c : DATASET) {
             // Fresh agent per case => no memory bleed between cases (important for reproducible evals).
             Lesson04_Tools.SupportAgent agent = Lesson04_Tools.buildAgent(new Bookstore());
@@ -86,11 +88,35 @@ public class Lesson08_Evaluation {
             CaseResult res = new CaseResult(c, r.content(), toolOk, contentOk, v.score(), v.reasoning());
             if (res.passed()) passed++;
 
-            System.out.printf("%n[%s] %s%n  tools=%s (expected %s) toolOk=%s contentOk=%s judge=%d/5%n  answer: %s%n  judge: %s%n",
-                    res.passed() ? "PASS" : "FAIL", c.question(), tools, c.expectedTool(), toolOk, contentOk,
-                    v.score(), r.content(), v.reasoning());
+            String result = res.passed() ? "PASS" : "FAIL";
+            int number = DATASET.indexOf(c) + 1;
+            summary.append("  %d. %s  %s%n".formatted(number, result, c.question()));
+
+            System.out.println("\n" + "=".repeat(70));
+            System.out.printf("TEST %d of %d: %s%n", number, DATASET.size(), result);
+            System.out.println("=".repeat(70));
+            System.out.println("Question:\n" + indent(c.question()));
+            System.out.println("\nAnswer:\n" + indent(r.content()));
+            System.out.println("\nChecks:");
+            System.out.printf("  Tool     %-4s  called: %s, expected: %s%n", toolOk ? "OK" : "FAIL",
+                    tools.isEmpty() ? "none" : String.join(", ", tools),
+                    c.expectedTool() == null ? "none" : c.expectedTool());
+            System.out.printf("  Content  %-4s%n", contentOk ? "OK" : "FAIL");
+            System.out.printf("  Judge    %-4s  score %d of 5 (needs 4)%n", v.score() >= 4 ? "OK" : "FAIL", v.score());
+            System.out.println("\nJudge's reason:\n" + indent(v.reasoning()));
         }
-        System.out.printf("%nPass rate: %d/%d%n", passed, DATASET.size());
+        System.out.println("\n" + "=".repeat(70));
+        System.out.printf("SUMMARY: %d of %d passed%n%s", passed, DATASET.size(), summary);
+    }
+
+    /** Drops blank lines, wraps long lines at about 68 characters and indents every line by two spaces. */
+    private static String indent(String text) {
+        return text.lines()
+                .filter(line -> !line.isBlank())
+                .map(line -> line.strip().replaceAll("(.{1,68})(\\s+|$)", "$1\n").stripTrailing())
+                .flatMap(String::lines)
+                .map(line -> "  " + line)
+                .collect(Collectors.joining("\n"));
     }
 
     public static void main(String[] args) { run(); }
